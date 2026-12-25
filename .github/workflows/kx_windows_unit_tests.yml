@@ -1,0 +1,58 @@
+name: KX Windows unit tests
+
+# Runs the CTest suite packed by the Windows build run 51796204061 without
+# rebuilding the slicer: pulls that run's test artifact into a fresh runner
+# and executes scripts/run_unit_tests.sh, mirroring upstream unit_tests.yml.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  unit_tests:
+    name: Unit Tests Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: kx-v2.5.4-ci
+          sparse-checkout: |
+            .github
+            scripts
+            tests
+            resources
+      - name: Restore Test Artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: da14adf18fc3ac47ba43d942ca76bb1a169aeb0e-tests-windows-x64
+          run-id: 51796204061
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~4.3.0"
+          useLocalCache: true
+          useCloudCache: true
+      - name: Unpackage and Run Unit Tests
+        timeout-minutes: 40
+        shell: bash
+        run: |
+          tar -xvf build_tests.tar
+          scripts/run_unit_tests.sh "build/tests" Release
+      - name: Upload Test Logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-logs-windows-x64
+          path: build/tests/**/*.log
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-windows-x64
+          path: ctest_results.xml
+          retention-days: 5
+          if-no-files-found: warn
