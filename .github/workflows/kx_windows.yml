@@ -1,6 +1,9 @@
 name: KX Windows build
 
 on:
+  push:
+    branches:
+      - kx-v2.5.5-ci
   workflow_dispatch:
     inputs:
       build-deps-only:
