@@ -22,3 +22,13 @@ jobs:
       compiler: clang
       build-deps-only: ${{ inputs.build-deps-only || false }}
     secrets: inherit
+
+  unit_tests_win:
+    name: Unit Tests Windows x64
+    needs: windows_x64
+    if: ${{ !inputs.build-deps-only }}
+    uses: ./.github/workflows/unit_tests.yml
+    with:
+      os: windows-latest
+      artifact: ${{ github.sha }}-tests-windows-x64
+    secrets: inherit
